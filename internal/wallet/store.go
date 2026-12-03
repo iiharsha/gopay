@@ -8,6 +8,7 @@ import (
 	"math"
 
 	"github.com/google/uuid"
+	"github.com/iiharsha/gopay/internal/platform/apperr"
 	"github.com/iiharsha/gopay/internal/wallet/walletdb"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,8 +27,9 @@ const (
 	Credit = walletdb.EntryDirectionCredit
 )
 
-// ErrAccountNotFound is returned when an accound does not exist.
-var ErrAccountNotFound = errors.New("wallet: account not found")
+// ErrAccountNotFound is returned when an accound does not exist. It wraps
+// apperr.ErrNotFound, so the HTTP layer answers with a 404.
+var ErrAccountNotFound = fmt.Errorf("account %w", apperr.ErrNotFound)
 
 // Store is the wallet's repository later (data access). It wraps the sqlc queries,
 // and owns the database transactions.
@@ -77,17 +79,17 @@ func (s *Store) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, erro
 // Entries returns a page of an account's entries, newset first. Pass 0 as
 // before for the first page, then the id of the last entry you received.
 func (s *Store) Entries(ctx context.Context, id uuid.UUID, before int64,
-    limit int32) ([]Entry, error) {
-        if before <= 0 {
-            before = math.MaxInt64
-        }
-        entries, err := s.q.ListEntriesByAccount(ctx, walletdb.ListEntriesByAccountParams{
-            AccountID: id,
-            BeforeID: before,
-            PageSize: limit,
-        })
-        if err != nil {
-            return nil, fmt.Errorf("list entries %s: %w", id, err)
-        }
-        return entries, nil
+	limit int32) ([]Entry, error) {
+	if before <= 0 {
+		before = math.MaxInt64
+	}
+	entries, err := s.q.ListEntriesByAccount(ctx, walletdb.ListEntriesByAccountParams{
+		AccountID: id,
+		BeforeID:  before,
+		PageSize:  limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list entries %s: %w", id, err)
+	}
+	return entries, nil
 }
