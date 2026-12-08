@@ -1,4 +1,4 @@
-// Package postgres connects services to PostgreSQL through a pgx connectoin pool.
+// Package postgres connects services to PostgreSQL through a pgx connection pool.
 package postgres
 
 import (

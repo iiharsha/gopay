@@ -27,12 +27,12 @@ func newStore(t *testing.T) *wallet.Store {
 	return wallet.NewStore(pool)
 }
 
-// newAccount opens a fresh USD account, so every test works on its own data.
+// newAccount opens a INR wallet for a new owner, so every test has its own data.
 func newAccount(t *testing.T, s *wallet.Store, name string, side wallet.Direction) uuid.UUID {
 	t.Helper()
 	acc, err := s.CreateAccount(t.Context(), wallet.NewAccount{
 		Name:          name,
-		Currency:      "USD",
+		Currency:      "INR",
 		NormalBalance: side,
 	})
 	if err != nil {
@@ -60,8 +60,8 @@ func TestPostTransaction(t *testing.T) {
 	tx, err := s.PostTransaction(t.Context(), wallet.NewTransaction{
 		Description: "alice deposits $50",
 		Postings: []wallet.Posting{
-			{AccountID: bank, Direction: wallet.Debit, Amount: 5000, Currency: "USD"},
-			{AccountID: alice, Direction: wallet.Credit, Amount: 5000, Currency: "USD"},
+			{AccountID: bank, Direction: wallet.Debit, Amount: 5000, Currency: "INR"},
+			{AccountID: alice, Direction: wallet.Credit, Amount: 5000, Currency: "INR"},
 		},
 	})
 	if err != nil {
@@ -94,8 +94,8 @@ func TestPostTransactionRejectUnbalanced(t *testing.T) {
 	_, err := s.PostTransaction(t.Context(), wallet.NewTransaction{
 		Description: "alice pays bob %20",
 		Postings: []wallet.Posting{
-			{AccountID: alice, Direction: wallet.Credit, Amount: 2000, Currency: "USD"},
-			{AccountID: bob, Direction: wallet.Credit, Amount: 1500, Currency: "USD"},
+			{AccountID: alice, Direction: wallet.Credit, Amount: 2000, Currency: "INR"},
+			{AccountID: bob, Direction: wallet.Credit, Amount: 1500, Currency: "INR"},
 		},
 	})
 
