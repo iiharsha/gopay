@@ -64,6 +64,7 @@ func (s *Store) CreateAccount(ctx context.Context, a NewAccount) (Account, error
 	return acc, nil
 }
 
+// Account returns the account with the given id.
 func (s *Store) Account(ctx context.Context, id uuid.UUID) (Account, error) {
 	acc, err := s.q.GetAccount(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -75,6 +76,8 @@ func (s *Store) Account(ctx context.Context, id uuid.UUID) (Account, error) {
 	return acc, nil
 }
 
+// SystemAccount returns one of our own accounts by name and currency, like the
+// settlement account for INR.
 func (s *Store) SystemAccount(ctx context.Context, name, currency string) (Account, error) {
 	acc, err := s.q.GetSystemAccount(ctx, walletdb.GetSystemAccountParams{
 		Name:     name,
@@ -102,7 +105,7 @@ func (s *Store) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, erro
 	return b, nil
 }
 
-// Entries returns a page of an account's entries, newset first. Pass 0 as
+// Entries returns a page of an account's entries, newest first. Pass 0 as
 // before for the first page, then the id of the last entry you received.
 func (s *Store) Entries(ctx context.Context, id uuid.UUID, before int64,
 	limit int32) ([]Entry, error) {
@@ -120,7 +123,7 @@ func (s *Store) Entries(ctx context.Context, id uuid.UUID, before int64,
 	return entries, nil
 }
 
-// isUniqueViolation reports whether is Postgres rejecting a duplicate.
+// isUniqueViolation reports whether err is Postgres rejecting a duplicate.
 func isUniqueViolation(err error) bool {
 	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 	return ok && pgErr.Code == "23505" // unique_violation
