@@ -36,6 +36,9 @@ type (
 		Entries    []entryResponse `json:"entries"`
 		NextCursor string          `json:"next_cursor,omitempty"`
 	}
+	listWalletsResponse struct {
+		Wallets []walletResponse `json:"wallets"`
+	}
 )
 
 func toWallet(a Account) walletResponse {
@@ -60,6 +63,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("GET /v1/wallets/{id}/balance", httpx.HandlerFunc(h.getBalance))
 	mux.Handle("POST /v1/wallets/{id}/deposits", httpx.HandlerFunc(h.deposit))
 	mux.Handle("GET /v1/wallets/{id}/entries", httpx.HandlerFunc(h.listEntries))
+	mux.Handle("GET /v1/wallets", httpx.HandlerFunc(h.listWallets))
 }
 
 // walletID reads the wallet ID from the URL. An ID that isn't a UUID can't name
@@ -167,5 +171,22 @@ func (h *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	httpx.WriteJSON(w, r, http.StatusOK, resp)
+	return nil
+}
+
+func (h *Handler) listWallets(w http.ResponseWriter, r *http.Request) error {
+	ownerID := r.URL.Query().Get("owner_id")
+	accounts, err := h.svc.WalletsByOwner(r.Context(), ownerID)
+	if err != nil {
+		return err
+	}
+	wallets := listWalletsResponse{
+		Wallets: make([]walletResponse, len(accounts)),
+	}
+	for i, account := range accounts {
+		wallets.Wallets[i] = toWallet(account)
+	}
+
+	httpx.WriteJSON(w, r, http.StatusOK, wallets)
 	return nil
 }
