@@ -43,6 +43,12 @@ type (
 	walletJSON struct {
 		ID string `json:"id"`
 	}
+	walletsJSON struct {
+		Wallets []struct {
+			ID       string `json:"id"`
+			Currency string `json:"currency"`
+		} `json:"wallets"`
+	}
 	balanceJSON struct {
 		Balance wallet.Money `json:"balance"`
 	}
@@ -104,6 +110,46 @@ func TestCreateWallet(t *testing.T) {
 				t.Errorf("code = %q, want %q", got, tt.code)
 			}
 		})
+	}
+}
+
+func TestListWallets(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t)
+	owner := uuid.NewString()
+	otherOwner := uuid.NewString()
+
+	created := make(map[string]string)
+	for _, wallet := range []struct {
+		owner, currency string
+	}{
+		{owner, "USD"},
+		{owner, "JPY"},
+		{otherOwner, "EUR"},
+	} {
+		rr := call(api, http.MethodPost, "/v1/wallets", walletBody(wallet.owner, wallet.currency))
+		if rr.Code != http.StatusCreated {
+			t.Fatalf("create wallet: status %d: %s", rr.Code, rr.Body)
+		}
+		created[decode[walletJSON](t, rr).ID] = wallet.currency
+	}
+
+	rr := call(api, http.MethodGet, "/v1/wallets?owner_id="+owner, "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rr.Code, http.StatusOK, rr.Body)
+	}
+	got := decode[walletsJSON](t, rr).Wallets
+	if len(got) != 2 {
+		t.Fatalf("got %d wallets, want 2: %+v", len(got), got)
+	}
+
+	for _, wallet := range got {
+		if currency, ok := created[wallet.ID]; !ok || currency != wallet.Currency {
+			t.Errorf("unexpected wallet %+v", wallet)
+		}
+		if wallet.Currency == "EUR" {
+			t.Errorf("wallet from another owner returned: %+v", wallet)
+		}
 	}
 }
 

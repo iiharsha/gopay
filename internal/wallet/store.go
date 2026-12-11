@@ -128,3 +128,11 @@ func isUniqueViolation(err error) bool {
 	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 	return ok && pgErr.Code == "23505" // unique_violation
 }
+
+func (s *Store) AccountsByOwner(ctx context.Context, id uuid.UUID) ([]Account, error) {
+	accounts, err := s.q.ListAccountsByOwner(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("list accounts for owner %s: %w", id, err)
+	}
+	return accounts, nil
+}

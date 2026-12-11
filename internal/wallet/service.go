@@ -203,3 +203,18 @@ func decodeCursor(cursor string) (int64, error) {
 	}
 	return strconv.ParseInt(string(b), 10, 64)
 }
+
+// WalletsByOwner asks the store to retrieve all their wallets. It validates
+// ownerID before hand.
+func (s *Service) WalletsByOwner(ctx context.Context, ownerID string) ([]Account, error) {
+	var v apperr.ValidationError
+	owner, err := uuid.Parse(ownerID)
+	if err != nil || owner == uuid.Nil {
+		v.Add("owner_id", "must be a UUID")
+	}
+	if err := v.Err(); err != nil {
+		return nil, err
+	}
+
+	return s.store.AccountsByOwner(ctx, owner)
+}
